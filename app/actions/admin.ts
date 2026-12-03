@@ -14,6 +14,10 @@ import {
   practitionerRejectedEmail,
 } from "@/lib/email-templates";
 import type { Locale } from "@/types/database";
+import {redirect} from 'next/navigation';
+import {actionLocale} from '@/lib/action-messages';
+import {publicPath} from '@/i18n/public-pathnames';
+import {hasPublicationVenue} from '@/lib/venue-publication';
 
 /** Récupère la langue préférée d'un praticien via son profil. */
 async function getPractitionerLang(
@@ -57,6 +61,19 @@ export async function moderateEvent(formData: FormData): Promise<void> {
     .eq("id", eventId)
     .single();
   if (!event) return;
+
+  if (decision === 'approved') {
+    // Older pending/rejected records may predate the required venue. Check the
+    // entire series before changing any status or sending any notification.
+    const {data: dates, error} = await supabase.from('events')
+      .select('id,venue:venues(name,address)')
+      .or(`id.eq.${eventId},parent_event_id.eq.${eventId}`);
+    if (error || !dates?.length || dates.some(date => !hasPublicationVenue(
+      (Array.isArray(date.venue) ? date.venue[0] : date.venue) as {name: string; address: string} | null
+    ))) {
+      redirect(`${publicPath('/admin/soumissions', actionLocale(formData))}?venue=required`);
+    }
+  }
 
   const {data: changed, error: updateError} = await supabase
     .from("events")

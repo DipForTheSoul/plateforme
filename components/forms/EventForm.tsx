@@ -296,13 +296,14 @@ function EventFormBody({
           </div>
           <div>
             <label htmlFor="venue_id" className="label">{t("venueLabel")}</label>
-            <select id="venue_id" name="venue_id" value={selectedVenue}
+            <select id="venue_id" name="venue_id" value={selectedVenue} required
               onChange={(e) => setSelectedVenue(e.target.value)} className="field">
               <option value="">{t("venueToDefine")}</option>
               {venueList.map((v) => (
                 <option key={v.id} value={v.id}>{v.name}</option>
               ))}
             </select>
+            <p className="mt-1 text-xs text-soul-bronze">{t('venueRequiredHint')}</p>
             <button type="button" onClick={toggleNewVenue}
               className="mt-1 text-xs font-medium text-soul-terracotta underline">
               {showNewVenue ? t("closeNewVenue") : t("addNewVenue")}

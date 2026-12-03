@@ -8,14 +8,16 @@ import { eventInclusiveDays, formatEventSchedule } from "@/lib/event-display";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { EventWithRelations, Locale } from "@/types/database";
 import { EVENT_WITH_RELATIONS, mapEventRow, type EventRowRaw } from "@/types/database";
+import {hasPublicationVenue, publicationVenueMessage} from '@/lib/venue-publication';
 
 export const dynamic = "force-dynamic";
 
-export default async function SubmissionsPage() {
+export default async function SubmissionsPage({searchParams}: {searchParams?: Promise<{venue?: string}>} = {}) {
   const locale = await getLocale() as Locale;
   const supabase = await createClient();
   const t = await getTranslations("admin.submissions");
   const tCategory = await getTranslations("categories");
+  const venueBlocked = (await searchParams)?.venue === 'required';
 
   const query = supabase
     .from("events")
@@ -32,6 +34,7 @@ export default async function SubmissionsPage() {
 
   return (
     <div className="flex flex-col gap-8">
+      {venueBlocked && <p role="alert" className="rounded-2xl border border-soul-terracotta/30 bg-white p-4 text-soul-brown">{publicationVenueMessage(locale)}</p>}
       <div className="flex min-w-0 flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="shrink-0 text-xl text-soul-brown">{t("title")}</h1>
         <Link href="/admin/soumissions/nouveau" className="btn-primary min-h-11 max-w-full whitespace-nowrap !px-4 !text-sm sm:!px-6 sm:!text-base">
@@ -117,6 +120,8 @@ function SubmissionCard({
       {showActions ? (
         <form action={moderateEvent} className="mt-4 flex flex-col gap-3">
           <input type="hidden" name="event_id" value={event.id} />
+          <input type="hidden" name="locale" value={locale} />
+          {!hasPublicationVenue(event.venue) && <p className="text-sm text-soul-terracotta">{publicationVenueMessage(locale)}</p>}
           <input
             type="text"
             name="message"
@@ -125,6 +130,7 @@ function SubmissionCard({
           />
           <div className="flex flex-wrap gap-3">
             <button type="submit" name="decision" value="approved"
+              disabled={!hasPublicationVenue(event.venue)}
               className="btn-primary min-h-12 flex-1 sm:flex-none">
               ✓ {t("approve")}
             </button>
@@ -141,7 +147,10 @@ function SubmissionCard({
           )}
           <form action={moderateEvent}>
             <input type="hidden" name="event_id" value={event.id} />
+            <input type="hidden" name="locale" value={locale} />
+            {event.status !== 'approved' && !hasPublicationVenue(event.venue) && <p className="text-sm text-soul-terracotta">{publicationVenueMessage(locale)}</p>}
             <button type="submit" name="decision"
+              disabled={event.status !== 'approved' && !hasPublicationVenue(event.venue)}
               value={event.status === "approved" ? "rejected" : "approved"}
               className="text-sm text-soul-bronze underline">
               {event.status === "approved" ? t("unpublish") : t("republish")}

@@ -7,6 +7,7 @@ import { parseEventForm, occurrenceSchedule } from '@/lib/event-input';
 import { sendEmail } from '@/lib/email';
 import { submissionReceivedEmail } from '@/lib/email-templates';
 import {actionLocale,actionMessage} from '@/lib/action-messages';
+import {hasPublicationVenue, publicationVenueMessage} from '@/lib/venue-publication';
 
 export interface ActionState { error?: string; fieldErrors?: Record<string, string>; success?: string; redirectTo?: string; updatedAt?: string; occurrences?: {id:string;start_date:string}[]; }
 
@@ -29,6 +30,15 @@ async function save(eventId: string | null, formData: FormData, admin: boolean):
   try { occurrences = occurrenceSchedule(parsed.data); }
   catch { return { error: actionMessage(locale,'dst') }; }
   const supabase = await createClient();
+  // Check the stored venue too: an arbitrary UUID or an incomplete address
+  // must not bypass the required field in the browser.
+  const venueResult = parsed.data.venue_id
+    ? await supabase.from('venues').select('name,address').eq('id', parsed.data.venue_id).maybeSingle()
+    : null;
+  if (!venueResult || venueResult.error || !hasPublicationVenue(venueResult.data)) {
+    const message = publicationVenueMessage(locale);
+    return {error: message, fieldErrors: {venue_id: message}};
+  }
   const { data, error } = await supabase.rpc('save_event_transaction', {
     p_event_id: eventId,
     p_practitioner_id: owner || null,
