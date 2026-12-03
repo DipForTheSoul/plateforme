@@ -21,6 +21,8 @@
     "finalTitle":"Prêt·e à présenter votre pratique ?","finalText":"Créez votre compte, présentez votre activité et rejoignez une sélection consciente."
   },
   "addressSearch": {
+    "destinationChoice": "Destination uniquement, sans adresse précise",
+    "destinationHint": "Pour un voyage ou un lieu confidentiel, indiquez la destination et le pays. Aucun point précis ne sera placé sur la carte.",
     "placeholder": "Commencez à saisir la rue, le numéro et la ville…",
     "suggestions": "Adresses proposées",
     "hint": "Suggestions d’adresses suisses dès 4 caractères. Recherche transmise à swisstopo.",
@@ -260,6 +262,8 @@
     "venue": "Lieu",
     "practitioner": "Proposé par",
     "aboutVenue": "Le lieu",
+    "aboutDestination": "Destination",
+    "destinationUnspecified": "Destination indiquée ; adresse précise non renseignée.",
     "recurrenceNote": "Cette expérience revient régulièrement — consultez les autres dates.",
     "otherDates": "Autres dates",
     "share": "Partager",
@@ -509,7 +513,7 @@
     "universeHint": "Ex. : une expérience « Méditation » et « Danse » apparaîtra dans les deux sections.",
     "venueLabel": "Lieu *",
     "venueToDefine": "— Choisissez un lieu —",
-    "venueRequiredHint": "Un lieu avec une adresse complète est obligatoire avant publication.",
+    "venueRequiredHint": "Un lieu avec une adresse ou une destination indiquée comme telle est obligatoire avant publication.",
     "closeNewVenue": "− Fermer le nouveau lieu",
     "addNewVenue": "+ Ajouter un nouveau lieu",
     "whenLabel": "Quand a lieu l'expérience ?",

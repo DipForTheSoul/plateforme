@@ -28,3 +28,8 @@ it('refuse le praticien et une valeur invalide sans mutation',async()=>{
   state.role='admin';expect(await adminUpdateVenue('id',{},form('unexpected'))).toHaveProperty('error');
   expect(state.update).not.toHaveBeenCalled();
 });
+it('préserve une destination éditée sans géocoder un faux point précis',async()=>{
+ state.geo.mockClear();const fd=form();fd.set('address','');fd.set('country','VN');fd.set('location_precision','destination');fd.set('is_public','true');
+ expect(await adminUpdateVenue('id',{},fd)).toHaveProperty('success');
+ expect(state.geo).not.toHaveBeenCalled();expect(state.update.mock.calls[0][0]).toMatchObject({address:'',lat:null,lng:null,is_public:false,contact:{location_precision:'destination'}});
+});

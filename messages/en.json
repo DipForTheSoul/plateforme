@@ -21,6 +21,8 @@
     "finalTitle":"Ready to present your practice?","finalText":"Create your account, present your work and join a consciously curated selection."
   },
   "addressSearch": {
+    "destinationChoice": "Destination only, without an exact address",
+    "destinationHint": "For a trip or a confidential venue, enter the destination and country. No precise map pin will be displayed.",
     "placeholder": "Start typing the street, number and town…",
     "suggestions": "Address suggestions",
     "hint": "Swiss address suggestions from 4 characters. Searches are sent to swisstopo.",
@@ -260,6 +262,8 @@
     "venue": "Venue",
     "practitioner": "Offered by",
     "aboutVenue": "The venue",
+    "aboutDestination": "Destination",
+    "destinationUnspecified": "Destination provided; the exact address has not been specified.",
     "recurrenceNote": "This experience returns regularly — check the other dates.",
     "otherDates": "Other dates",
     "share": "Share",
@@ -509,7 +513,7 @@
     "universeHint": "E.g. an experience tagged “Meditation” and “Dance” will appear in both sections.",
     "venueLabel": "Venue *",
     "venueToDefine": "— Choose a venue —",
-    "venueRequiredHint": "A venue with a complete address is required before publishing.",
+    "venueRequiredHint": "A venue with an address or an explicitly identified destination is required before publishing.",
     "closeNewVenue": "− Close new venue",
     "addNewVenue": "+ Add a new venue",
     "whenLabel": "When does the experience take place?",

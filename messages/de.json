@@ -21,6 +21,8 @@
     "finalTitle":"Möchten Sie Ihre Praxis vorstellen?","finalText":"Erstellen Sie Ihr Konto, präsentieren Sie Ihre Tätigkeit und werden Sie Teil einer bewussten Auswahl."
   },
   "addressSearch": {
+    "destinationChoice": "Nur Reiseziel, ohne genaue Adresse",
+    "destinationHint": "Für eine Reise oder einen vertraulichen Ort geben Sie das Reiseziel und das Land an. Es wird kein genauer Kartenpunkt angezeigt.",
     "placeholder": "Strasse, Hausnummer und Ort eingeben…",
     "suggestions": "Adressvorschläge",
     "hint": "Schweizer Adressvorschläge ab 4 Zeichen. Die Suche wird an swisstopo übermittelt.",
@@ -260,6 +262,8 @@
     "venue": "Ort",
     "practitioner": "Angeboten von",
     "aboutVenue": "Der Ort",
+    "aboutDestination": "Reiseziel",
+    "destinationUnspecified": "Reiseziel angegeben; genaue Adresse nicht angegeben.",
     "recurrenceNote": "Dieses Erlebnis findet regelmässig statt — sieh dir die weiteren Termine an.",
     "otherDates": "Weitere Termine",
     "share": "Teilen",
@@ -509,7 +513,7 @@
     "universeHint": "Z. B.: ein Erlebnis „Meditation“ und „Tanz“ erscheint in beiden Bereichen.",
     "venueLabel": "Ort *",
     "venueToDefine": "— Ort auswählen —",
-    "venueRequiredHint": "Vor der Veröffentlichung ist ein Ort mit vollständiger Adresse erforderlich.",
+    "venueRequiredHint": "Vor der Veröffentlichung ist ein Ort mit Adresse oder ein ausdrücklich als solches gekennzeichnetes Reiseziel erforderlich.",
     "closeNewVenue": "− Neuen Ort schließen",
     "addNewVenue": "+ Neuen Ort hinzufügen",
     "whenLabel": "Wann findet das Erlebnis statt?",

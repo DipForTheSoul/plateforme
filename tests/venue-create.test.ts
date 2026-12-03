@@ -31,3 +31,13 @@ it('essaie une adresse courte numérotée uniquement si le nom existe déjà',as
  expect(mocks.insert.mock.calls[0][0].slug).toBe('lieu-qa');
  expect(mocks.insert.mock.calls[1][0].slug).toBe('lieu-qa-2');
 });
+it('enregistre une destination sans fabriquer de rue ni de coordonnées',async()=>{
+  const data=form();data.set('name','Vietnam');data.set('country','VN');data.set('address','');data.set('location_precision','destination');
+  expect(await createVenue({},data)).toHaveProperty('venueId');
+  expect(mocks.insert).toHaveBeenLastCalledWith(expect.objectContaining({address:'',country:'VN',lat:null,lng:null,is_public:false,contact:{location_precision:'destination'}}));
+  expect(mocks.geocode).not.toHaveBeenCalled();
+});
+it('continue de refuser une adresse absente quand le lieu est précis',async()=>{
+  const data=form();data.set('address','');mocks.insert.mockClear();
+  expect(await createVenue({},data)).toHaveProperty('error');expect(mocks.insert).not.toHaveBeenCalled();
+});

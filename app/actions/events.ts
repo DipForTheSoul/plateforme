@@ -33,7 +33,7 @@ async function save(eventId: string | null, formData: FormData, admin: boolean):
   // Check the stored venue too: an arbitrary UUID or an incomplete address
   // must not bypass the required field in the browser.
   const venueResult = parsed.data.venue_id
-    ? await supabase.from('venues').select('name,address').eq('id', parsed.data.venue_id).maybeSingle()
+    ? await supabase.from('venues').select('name,address,country,contact').eq('id', parsed.data.venue_id).maybeSingle()
     : null;
   if (!venueResult || venueResult.error || !hasPublicationVenue(venueResult.data)) {
     const message = publicationVenueMessage(locale);

@@ -9,7 +9,7 @@ import { useTranslations } from "next-intl";
 import { createVenue } from "@/app/actions/venues";
 import type { ActionState } from "@/app/actions/events";
 import type { Venue } from "@/types/database";
-import { isVenuePublished } from '@/lib/venue-publication';
+import { isVenuePublished, isDestinationVenue } from '@/lib/venue-publication';
 
 interface Props {
   draftOwner: string;
@@ -28,6 +28,8 @@ function VenueFormBody({ venue, action, draftOwner }: Props) {
   const router = useRouter();
   const t = useTranslations("admin.venues");
   const td = useTranslations('draft');
+  const ta = useTranslations('addressSearch');
+  const destination = isDestinationVenue(venue);
   const draft = useDraftForm(`venue:${draftOwner}:${venue?.id ?? 'new'}`, {}, undefined, { persistent: true });
   const [state, formAction, pending] = useActionState(
     async (prev: ActionState & { venueId?: string }, formData: FormData) => {
@@ -43,9 +45,10 @@ function VenueFormBody({ venue, action, draftOwner }: Props) {
   return (
     <form {...draft.formProps} action={formAction} onSubmit={draft.submit(formAction)} className="card flex flex-col gap-4 p-6">
       <DraftNotice draft={draft} busy={pending} />
+      <input type="hidden" name="location_precision" value={destination?'destination':'address'}/>
       <div>
         <label className="label" htmlFor="is_public">{t('publication')}</label>
-        <select id="is_public" name="is_public" className="field"
+        <select id="is_public" name="is_public" className="field" disabled={destination}
           defaultValue={venue && isVenuePublished(venue) ? 'true' : 'false'}>
           <option value="false">{t('unpublished')}</option>
           <option value="true">{t('published')}</option>
@@ -56,11 +59,11 @@ function VenueFormBody({ venue, action, draftOwner }: Props) {
         <label className="label" htmlFor="name">{t("venueName")}</label>
         <input id="name" name="name" required defaultValue={venue?.name} className="field" />
       </div>
-      <div>
+      {destination ? <p className="text-sm text-soul-bronze">{ta('destinationHint')}</p> : <div>
         <label className="label" htmlFor="address">{t("fullAddress")}</label>
         <input id="address" name="address" required defaultValue={venue?.address} className="field"
           placeholder={t("addressPlaceholder")} />
-      </div>
+      </div>}
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className="label" htmlFor="city">{t("city")}</label>

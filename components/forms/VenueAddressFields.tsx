@@ -13,6 +13,7 @@ export function VenueAddressFields() {
   const [canton, setCanton] = useState('');
   const [country, setCountry] = useState('CH');
   const [manual, setManual] = useState(false);
+  const [destination, setDestination] = useState(false);
   const [point, setPoint] = useState<AddressPoint | null>(null);
   const [suggestions, setSuggestions] = useState<AddressSuggestion[]>([]);
   const [status, setStatus] = useState<'idle' | 'loading' | 'empty' | 'error' | 'ready'>('idle');
@@ -21,7 +22,7 @@ export function VenueAddressFields() {
   const generation = useRef(0);
 
   useEffect(() => {
-    if (manual || country !== 'CH' || point || address.trim().length < 4) return;
+    if (destination || manual || country !== 'CH' || point || address.trim().length < 4) return;
     const current = ++generation.current;
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
@@ -38,7 +39,7 @@ export function VenueAddressFields() {
       }
     }, 450);
     return () => {window.clearTimeout(timer); controller.abort();};
-  }, [address, country, locale, manual, point]);
+  }, [address, country, locale, manual, point, destination]);
 
   function invalidate() {generation.current++; setPoint(null); setSuggestions([]); setStatus('idle'); setActive(-1);}
   function choose(item: AddressSuggestion) {
@@ -48,7 +49,10 @@ export function VenueAddressFields() {
   }
   const expanded = open && suggestions.length > 0;
   return <>
-    <div className="relative" onBlur={event => {if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);}}>
+    <label className="flex items-start gap-2 text-sm text-soul-brown"><input type="checkbox" checked={destination} onChange={e=>{setDestination(e.target.checked); invalidate(); setOpen(false);}}/>{t('destinationChoice')}</label>
+    {destination && <p className="text-sm text-soul-bronze">{t('destinationHint')}</p>}
+    <input type="hidden" name="location_precision" value={destination?'destination':'address'}/>
+    {destination ? <input type="hidden" name="address" value=""/> : <div className="relative" onBlur={event => {if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);}}>
       <label className="label" htmlFor="v-address">{tf('fullAddressLabel')}</label>
       <input id="v-address" name="address" required maxLength={300} className="field" autoComplete="off"
         value={address} placeholder={t('placeholder')} role="combobox" aria-autocomplete="list" aria-expanded={expanded}
@@ -68,16 +72,16 @@ export function VenueAddressFields() {
       </ul>}
       <p id="venue-address-help" className="mt-1 text-xs text-soul-bronze">{t('hint')} <a className="underline" href="https://www.geo.admin.ch/" target="_blank" rel="noreferrer">© swisstopo</a></p>
       <p role="status" className="mt-1 text-sm text-soul-brown">{status === 'loading' ? t('loading') : status === 'empty' ? t('empty') : status === 'error' ? t('error') : ''}</p>
-    </div>
+    </div>}
     <div className="grid gap-4 sm:grid-cols-3">
       <div><label className="label" htmlFor="v-city">{tf('cityLabel')}</label><input id="v-city" name="city" maxLength={120} className="field" value={city} onChange={e => {setCity(e.target.value); invalidate();}}/></div>
       <div><label className="label" htmlFor="v-canton">{tf('cantonLabel')}</label><input id="v-canton" name="canton" maxLength={2} className="field" value={canton} onChange={e => {setCanton(e.target.value.toUpperCase()); invalidate();}}/></div>
       <div><label className="label" htmlFor="v-country">{tf('countryLabel')}</label><input id="v-country" name="country" maxLength={2} required className="field" value={country} onChange={e => {setCountry(e.target.value.toUpperCase()); invalidate();}}/></div>
     </div>
-    <button type="button" className="self-start text-sm text-soul-violet underline" onClick={() => {invalidate(); setManual(!manual); setOpen(false);}}>{manual ? t('automatic') : t('manual')}</button>
-    {(manual || country !== 'CH') && <p className="text-sm text-soul-brown">{t('manualHint')}</p>}
+    {!destination && <button type="button" className="self-start text-sm text-soul-violet underline" onClick={() => {invalidate(); setManual(!manual); setOpen(false);}}>{manual ? t('automatic') : t('manual')}</button>}
+    {!destination && (manual || country !== 'CH') && <p className="text-sm text-soul-brown">{t('manualHint')}</p>}
     {point && <p role="status" className="text-sm text-green-800">{t('selected')}</p>}
-    <input type="hidden" name="address_mode" value={manual || country !== 'CH' ? 'manual' : 'automatic'}/>
+    <input type="hidden" name="address_mode" value={destination || manual || country !== 'CH' ? 'manual' : 'automatic'}/>
     <input type="hidden" name="lat" value={point?.lat ?? ''}/><input type="hidden" name="lng" value={point?.lng ?? ''}/>
   </>;
 }

@@ -56,7 +56,7 @@ export interface Venue {
   description: string | null;
   capacity: number | null;
   rooms: number | null;
-  contact: { email?: string; phone?: string; website?: string };
+  contact: { email?: string; phone?: string; website?: string; location_precision?: 'address' | 'destination' };
   photos: string[];
   created_by: string | null;
   created_at: string;

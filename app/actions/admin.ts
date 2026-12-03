@@ -66,7 +66,7 @@ export async function moderateEvent(formData: FormData): Promise<void> {
     // Older pending/rejected records may predate the required venue. Check the
     // entire series before changing any status or sending any notification.
     const {data: dates, error} = await supabase.from('events')
-      .select('id,venue:venues(name,address)')
+      .select('id,venue:venues(name,address,country,contact)')
       .or(`id.eq.${eventId},parent_event_id.eq.${eventId}`);
     if (error || !dates?.length || dates.some(date => !hasPublicationVenue(
       (Array.isArray(date.venue) ? date.venue[0] : date.venue) as {name: string; address: string} | null

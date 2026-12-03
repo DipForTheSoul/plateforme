@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { pageAlternates } from '@/lib/metadata';
 import {publicPath} from '@/i18n/public-pathnames';
-import { isVenuePublished } from '@/lib/venue-publication';
+import { isVenuePublished, isDestinationVenue } from '@/lib/venue-publication';
 import { venuePublicSlug } from '@/lib/venue-public-slug';
 import {descriptionText} from '@/lib/description-text';
 import {webUrlSchema} from '@/lib/web-url';
@@ -299,13 +299,13 @@ export default async function EventPage({
       {event.venue && (
         <div className="mt-10 rounded-2xl bg-soul-sand/40 p-6">
           <h2 className="mb-2 flex items-center gap-2 text-xl text-soul-brown">
-            <User className="h-5 w-5 text-soul-bronze" /> {t("aboutVenue")} — {event.venue.name}
+            <User className="h-5 w-5 text-soul-bronze" /> {isDestinationVenue(event.venue) ? t('aboutDestination') : t("aboutVenue")} — {event.venue.name}
           </h2>
           {event.venue.description && (
             <p className="text-sm text-soul-ink/80">{event.venue.description}</p>
           )}
-          <p className="mt-2 text-xs text-soul-bronze">{event.venue.address}</p>
-          <a
+          <p className="mt-2 text-xs text-soul-bronze">{isDestinationVenue(event.venue) ? t('destinationUnspecified') : event.venue.address}</p>
+          {!isDestinationVenue(event.venue) && <a
             href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
               `${event.venue.address}, ${event.venue.city ?? ""} ${event.venue.country}`
             )}`}
@@ -314,7 +314,7 @@ export default async function EventPage({
             className="btn-primary mt-4 !py-2"
           >
             <MapPin className="h-4 w-4" /> {t("viewOnMap")}
-          </a>
+          </a>}
         </div>
       )}
 

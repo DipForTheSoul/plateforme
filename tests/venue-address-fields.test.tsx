@@ -31,3 +31,11 @@ it('permet la saisie manuelle sans carte ni coordonnées, même en panne', async
   expect(data.get('address_mode')).toBe('manual'); expect(data.get('lat')).toBe('');
   expect(screen.getByText(fr.addressSearch.manualHint)).toBeInTheDocument();
 });
+it('sépare explicitement une destination du champ adresse et retire les coordonnées',()=>{
+  view();fireEvent.click(screen.getByRole('checkbox',{name:fr.addressSearch.destinationChoice}));
+  expect(screen.queryByRole('combobox')).toBeNull();
+  const data=new FormData(screen.getByRole('form') as HTMLFormElement);
+  expect(data.get('location_precision')).toBe('destination');expect(data.get('address')).toBe('');expect(data.get('lat')).toBe('');
+  fireEvent.click(screen.getByRole('checkbox',{name:fr.addressSearch.destinationChoice}));
+  expect(screen.getByRole('combobox')).toBeRequired();
+});

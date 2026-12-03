@@ -12,7 +12,8 @@ import type { ActionState } from "@/app/actions/events";
 
 const venueSchema = z.object({
   name: z.string().min(2).max(140),
-  address: z.string().min(5).max(300),
+  address: z.string().max(300),
+  location_precision: z.enum(['address','destination']).default('address'),
   country: z.string().length(2).default("CH"),
   city: z.string().max(120).optional().nullable(),
   canton: z.string().max(2).optional().nullable(),
@@ -20,6 +21,13 @@ const venueSchema = z.object({
   capacity: z.coerce.number().int().positive().optional().nullable(),
   rooms: z.coerce.number().int().positive().optional().nullable(),
   website: webUrlSchema,
+}).superRefine((value, ctx) => {
+  if (value.location_precision === 'address' && value.address.trim().length < 5) {
+    ctx.addIssue({code:'custom',path:['address'],message:'Adresse complète requise.'});
+  }
+  if (value.location_precision === 'destination' && !/^[A-Z]{2}$/.test(value.country)) {
+    ctx.addIssue({code:'custom',path:['country'],message:'Pays requis.'});
+  }
 });
 
 /**
@@ -41,6 +49,7 @@ export async function createVenue(
   const parsed = venueSchema.safeParse({
     name: String(formData.get("name") ?? "").trim(),
     address: String(formData.get("address") ?? "").trim(),
+    location_precision: String(formData.get('location_precision') ?? 'address'),
     country: String(formData.get("country") ?? "CH").toUpperCase(),
     city: String(formData.get("city") ?? "").trim() || null,
     canton: String(formData.get("canton") ?? "").toUpperCase() || null,
@@ -53,12 +62,13 @@ export async function createVenue(
   const input = parsed.data;
 
   const isAdmin = (await getCurrentProfile())?.role === 'admin';
-  const isPublic = isAdmin && formData.get('is_public') === 'true';
+  const isPublic = isAdmin && formData.get('is_public') === 'true' && input.location_precision !== 'destination';
 
   let geo;
   try {geo = readVenuePoint(formData);}
   catch {return {error: msg.point};}
-  const manual = formData.get('address_mode') === 'manual';
+  const destination = input.location_precision === 'destination';
+  const manual = destination || formData.get('address_mode') === 'manual';
   // Manual entry never requires locating a pin or waiting for a geocoder.
   if (manual) geo = null;
   else if (!geo) geo = await geocodeAddress([input.address, input.city].filter(Boolean).join(', '), input.country);
@@ -78,7 +88,7 @@ export async function createVenue(
       .insert({
         slug: attempt === 1 ? baseSlug : `${baseSlug}-${attempt}`,
         name: input.name,
-        address: input.address,
+        address: destination ? '' : input.address,
         lat: geo?.lat ?? null,
         lng: geo?.lng ?? null,
         review_status: isAdmin ? 'approved' : 'pending',
@@ -89,7 +99,7 @@ export async function createVenue(
         description: input.description,
         capacity: input.capacity,
         rooms: input.rooms,
-        contact: input.website ? { website: input.website } : {},
+        contact: {...(input.website ? {website:input.website} : {}), ...(destination ? {location_precision:'destination'} : {})},
         created_by: user.id,
       })
       .select("id")
@@ -128,6 +138,7 @@ export async function adminUpdateVenue(
   const parsed = venueSchema.safeParse({
     name: String(formData.get("name") ?? "").trim(),
     address: String(formData.get("address") ?? "").trim(),
+    location_precision: String(formData.get('location_precision') ?? 'address'),
     country: String(formData.get("country") ?? "CH").toUpperCase(),
     city: String(formData.get("city") ?? "").trim() || null,
     canton: String(formData.get("canton") ?? "").toUpperCase() || null,
@@ -142,7 +153,8 @@ export async function adminUpdateVenue(
   const {data:existing,error:readError} = await supabase.from('venues').select('address,country,lat,lng,contact').eq('id',venueId).maybeSingle();
   if (readError || !existing) return {error: 'Lieu introuvable ou momentanément inaccessible.'};
   const unchanged = existing.address === input.address && existing.country === input.country && existing.lat != null && existing.lng != null;
-  const geo = unchanged ? {lat:existing.lat,lng:existing.lng} : await geocodeAddress([input.address,input.city].filter(Boolean).join(', '),input.country);
+  const destination = input.location_precision === 'destination';
+  const geo = destination ? null : unchanged ? {lat:existing.lat,lng:existing.lng} : await geocodeAddress([input.address,input.city].filter(Boolean).join(', '),input.country);
   // Didier may correct a manually entered place even when no coordinates exist.
   // Never preserve stale coordinates after changing the address.
 
@@ -150,7 +162,7 @@ export async function adminUpdateVenue(
     .from("venues")
     .update({
       name: input.name,
-      address: input.address,
+      address: destination ? '' : input.address,
       lat: geo?.lat ?? null,
       lng: geo?.lng ?? null,
       city: input.city,
@@ -159,10 +171,11 @@ export async function adminUpdateVenue(
       description: input.description,
       capacity: input.capacity,
       rooms: input.rooms,
-      contact: { ...existing.contact, website: input.website ?? undefined },
+      contact: { ...existing.contact, website: input.website ?? undefined, location_precision: input.location_precision },
       // A stale pre-deployment form must not silently unpublish a venue.
       ...(publication === null ? {} : { is_public: publication === 'true' }),
       ...(publication === 'true' ? { review_status: 'approved' } : {}),
+      ...(destination ? {is_public:false} : {}),
     })
     .eq("id", venueId);
 

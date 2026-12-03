@@ -63,3 +63,7 @@ it('does not publish an invalid Event or invent a venue when the meeting place i
     expect(data.location).toBeUndefined();expect(data.offers).toBeUndefined();expect(data.startDate).toBeUndefined();
   }
 });
+it('ne présente pas une simple destination comme une adresse précise Event',()=>{
+  const event={title:'Voyage',slug:'voyage',start_date:'2027-01-01T10:00:00Z',images:[],languages:['fr'],price:20,currency:'CHF',venue:{name:'Vietnam',address:'Vietnam',country:'VN',contact:{location_precision:'destination'}}} as unknown as EventWithRelations;
+  const data=eventJsonLd(event);expect(data['@type']).toBe('WebPage');expect(data.location).toBeUndefined();
+});
