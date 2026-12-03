@@ -47,3 +47,19 @@ it('provides the real event locality without changing the date or price', () => 
   expect(data.startDate).toBe(event.start_date);
   expect(data.offers?.price).toBe(60);
 });
+
+it('derives the end only from the actual duration and preserves an explicit end',()=>{
+  const event={title:'Atelier',slug:'atelier',start_date:'2026-12-03T22:30:00Z',end_date:null,duration_minutes:120,images:[],languages:['fr'],price:20,currency:'CHF',venue:{name:'Salle',address:'Rue 1'}} as unknown as EventWithRelations;
+  expect(eventJsonLd(event).endDate).toBe('2026-12-04T00:30:00.000Z');
+  expect(eventJsonLd({...event,end_date:'2026-12-04T02:00:00Z'}).endDate).toBe('2026-12-04T02:00:00Z');
+  expect(eventJsonLd({...event,duration_minutes:null}).endDate).toBeUndefined();
+});
+
+it('does not publish an invalid Event or invent a venue when the meeting place is missing',()=>{
+  const event={title:'Voyage',slug:'voyage',start_date:'2026-12-03T18:00:00Z',images:[],languages:['fr'],price:50,currency:'CHF',venue:null} as unknown as EventWithRelations;
+  for(const venue of [null,{name:'Lieu à préciser',address:''}]) {
+    const data=eventJsonLd({...event,venue} as EventWithRelations);
+    expect(data['@type']).toBe('WebPage');expect(data.url).toBe(`${SITE_URL}/experiences/voyage`);
+    expect(data.location).toBeUndefined();expect(data.offers).toBeUndefined();expect(data.startDate).toBeUndefined();
+  }
+});

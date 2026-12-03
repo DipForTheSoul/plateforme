@@ -21,19 +21,26 @@ export function organizationJsonLd() {
 }
 
 export function eventJsonLd(event: EventWithRelations,locale='fr') {
+  // An unspecified meeting place cannot qualify as an offline Event. Keep the
+  // page described as a WebPage until a real venue is supplied, without inventing one.
+  const hasLocation=Boolean(event.venue?.name?.trim() && event.venue?.address?.trim());
+  const starts=Date.parse(event.start_date);
+  const duration=event.duration_minutes;
+  const endDate=event.end_date ?? (Number.isFinite(starts) && duration != null && Number.isFinite(duration) && duration > 0
+    ? new Date(starts + duration * 60000).toISOString() : undefined);
   return {
     "@context": "https://schema.org",
-    "@type": "Event",
+    "@type": hasLocation ? "Event" : "WebPage",
     name: event.title,
     description: event.description ? descriptionText(event.description) : undefined,
-    startDate: event.start_date,
-    endDate: event.end_date ?? undefined,
-    eventStatus: "https://schema.org/EventScheduled",
-    eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+    startDate: hasLocation ? event.start_date : undefined,
+    endDate: hasLocation ? endDate : undefined,
+    eventStatus: hasLocation ? "https://schema.org/EventScheduled" : undefined,
+    eventAttendanceMode: hasLocation ? "https://schema.org/OfflineEventAttendanceMode" : undefined,
     url: `${SITE_URL}${publicPath(`/experiences/${event.slug}`,locale)}`,
     image: event.images[0] ?? undefined,
     inLanguage: event.languages,
-    location: event.venue
+    location: hasLocation && event.venue
       ? {
           "@type": "Place",
           name: event.venue.name,
@@ -54,7 +61,7 @@ export function eventJsonLd(event: EventWithRelations,locale='fr') {
               : undefined,
         }
       : undefined,
-    organizer: event.practitioner
+    organizer: hasLocation && event.practitioner
       ? {
           "@type": "Person",
           name: event.practitioner.name,
@@ -62,7 +69,7 @@ export function eventJsonLd(event: EventWithRelations,locale='fr') {
         }
       : undefined,
     offers:
-      event.price !== null && (event.price_mode === 'free' || Number(event.price) > 0)
+      hasLocation && event.price !== null && (event.price_mode === 'free' || Number(event.price) > 0)
         ? {
             "@type": "Offer",
             price: Number(event.price),
