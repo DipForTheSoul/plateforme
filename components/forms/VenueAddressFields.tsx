@@ -1,6 +1,7 @@
 "use client";
 import {useEffect, useRef, useState} from 'react';
 import {useLocale, useTranslations} from 'next-intl';
+import {onlineLabel} from '@/lib/venue-publication';
 import {z} from 'zod';
 import {addressSuggestionSchema, type AddressPoint, type AddressSuggestion} from '@/lib/address-search';
 
@@ -13,6 +14,7 @@ export function VenueAddressFields() {
   const [canton, setCanton] = useState('');
   const [country, setCountry] = useState('CH');
   const [manual, setManual] = useState(false);
+  const [online, setOnline] = useState(false);
   const [destination, setDestination] = useState(false);
   const [point, setPoint] = useState<AddressPoint | null>(null);
   const [suggestions, setSuggestions] = useState<AddressSuggestion[]>([]);
@@ -22,7 +24,7 @@ export function VenueAddressFields() {
   const generation = useRef(0);
 
   useEffect(() => {
-    if (destination || manual || country !== 'CH' || point || address.trim().length < 4) return;
+    if (online || destination || manual || country !== 'CH' || point || address.trim().length < 4) return;
     const current = ++generation.current;
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
@@ -39,7 +41,7 @@ export function VenueAddressFields() {
       }
     }, 450);
     return () => {window.clearTimeout(timer); controller.abort();};
-  }, [address, country, locale, manual, point, destination]);
+  }, [online, address, country, locale, manual, point, destination]);
 
   function invalidate() {generation.current++; setPoint(null); setSuggestions([]); setStatus('idle'); setActive(-1);}
   function choose(item: AddressSuggestion) {
@@ -49,10 +51,13 @@ export function VenueAddressFields() {
   }
   const expanded = open && suggestions.length > 0;
   return <>
+    <label className="flex items-start gap-2 text-sm text-soul-brown"><input type="checkbox" checked={online} onChange={e=>{setOnline(e.target.checked);setDestination(false);invalidate();setOpen(false);}}/>{onlineLabel(locale)}</label>
+    <input type="hidden" name="location_precision" value={online?'online':destination?'destination':'address'}/>
+    {online && <><input type="hidden" name="address" value=""/><input type="hidden" name="country" value="CH"/></>}
+    <fieldset hidden={online} disabled={online} className="space-y-4">
     <label className="flex items-start gap-2 text-sm text-soul-brown"><input type="checkbox" checked={destination} onChange={e=>{setDestination(e.target.checked); invalidate(); setOpen(false);}}/>{t('destinationChoice')}</label>
     {destination && <p className="text-sm text-soul-bronze">{t('destinationHint')}</p>}
-    <input type="hidden" name="location_precision" value={destination?'destination':'address'}/>
-    {destination ? <input type="hidden" name="address" value=""/> : <div className="relative" onBlur={event => {if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);}}>
+    {online || destination ? <input type="hidden" name="address" value=""/> : <div className="relative" onBlur={event => {if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);}}>
       <label className="label" htmlFor="v-address">{tf('fullAddressLabel')}</label>
       <input id="v-address" name="address" required maxLength={300} className="field" autoComplete="off"
         value={address} placeholder={t('placeholder')} role="combobox" aria-autocomplete="list" aria-expanded={expanded}
@@ -83,5 +88,6 @@ export function VenueAddressFields() {
     {point && <p role="status" className="text-sm text-green-800">{t('selected')}</p>}
     <input type="hidden" name="address_mode" value={destination || manual || country !== 'CH' ? 'manual' : 'automatic'}/>
     <input type="hidden" name="lat" value={point?.lat ?? ''}/><input type="hidden" name="lng" value={point?.lng ?? ''}/>
+    </fieldset>
   </>;
 }

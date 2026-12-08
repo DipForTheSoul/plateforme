@@ -307,3 +307,27 @@ describe('Packs — solde historique, consommation et expiration',()=>{
     }finally{await db.exec('reset role');}
   });
 });
+
+describe('Offres sur rendez-vous — PostgreSQL réel',()=>{
+  beforeAll(async()=>{await db.exec(sql('20261208064442_online_appointment_events.sql'));});
+  it('enregistre sans date fictive, conserve cette absence à la modification et compte un seul dépôt',async()=>{
+    await actor(user);
+    const before=(await db.query<{credits:number}>('select credits from practitioners where id=$1',[practitioner])).rows[0].credits;
+    const first=await save(input({on_request:'true',start_date:'',recurrence:''}));
+    expect((await db.query('select start_date,end_date,recurrence from events where id=$1',[first.id])).rows[0]).toEqual({start_date:null,end_date:null,recurrence:null});
+    await save(input({on_request:'true',title:'Coaching individuel sur rendez-vous'}),first.id);
+    expect((await db.query('select start_date from events where id=$1',[first.id])).rows[0]).toEqual({start_date:null});
+    expect((await db.query<{credits:number}>('select credits from practitioners where id=$1',[practitioner])).rows[0].credits).toBe(before-1);
+  });
+  it('refuse une date de fin ou une récurrence sans début, même par RPC directe',async()=>{
+    await actor(admin);
+    await expect(save({...input({recurrence:''}),start_date:null,end_date:'2027-01-01T10:00:00Z'})).rejects.toThrow('Formulaire invalide');
+    await expect(save({...input(),start_date:null})).rejects.toThrow('Formulaire invalide');
+  });
+  it('ne supprime pas les occurrences existantes lors du passage accidentel sur rendez-vous',async()=>{
+    await actor(admin);const series=await save(input());
+    const rows=await db.query('select id,start_date from events where parent_event_id=$1 order by id',[series.id]);
+    await expect(save(input({on_request:'true'}),series.id)).rejects.toThrow('Une série doit conserver ses dates');
+    expect((await db.query('select id,start_date from events where parent_event_id=$1 order by id',[series.id])).rows).toEqual(rows.rows);
+  });
+});

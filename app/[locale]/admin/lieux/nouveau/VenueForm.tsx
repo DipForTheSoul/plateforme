@@ -1,15 +1,15 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { WebUrlInput } from '@/components/forms/WebUrlInput';
 import { useDraftForm } from '@/components/forms/useDraftForm';
 import { DraftNotice } from '@/components/forms/DraftNotice';
 import { useRouter } from "@/i18n/navigation";
-import { useTranslations } from "next-intl";
+import { useTranslations, useLocale } from "next-intl";
 import { createVenue } from "@/app/actions/venues";
 import type { ActionState } from "@/app/actions/events";
 import type { Venue } from "@/types/database";
-import { isVenuePublished, isDestinationVenue } from '@/lib/venue-publication';
+import { isVenuePublished, isDestinationVenue, isOnlineVenue, onlineLabel } from '@/lib/venue-publication';
 
 interface Props {
   draftOwner: string;
@@ -29,8 +29,10 @@ function VenueFormBody({ venue, action, draftOwner }: Props) {
   const t = useTranslations("admin.venues");
   const td = useTranslations('draft');
   const ta = useTranslations('addressSearch');
+  const locale = useLocale();
+  const [online, setOnline] = useState(isOnlineVenue(venue));
   const destination = isDestinationVenue(venue);
-  const draft = useDraftForm(`venue:${draftOwner}:${venue?.id ?? 'new'}`, {}, undefined, { persistent: true });
+  const draft = useDraftForm(`venue:${draftOwner}:${venue?.id ?? 'new'}`, {online}, data=>{if(typeof data.online === 'boolean')setOnline(data.online);}, { persistent: true });
   const [state, formAction, pending] = useActionState(
     async (prev: ActionState & { venueId?: string }, formData: FormData) => {
       try {
@@ -45,10 +47,11 @@ function VenueFormBody({ venue, action, draftOwner }: Props) {
   return (
     <form {...draft.formProps} action={formAction} onSubmit={draft.submit(formAction)} className="card flex flex-col gap-4 p-6">
       <DraftNotice draft={draft} busy={pending} />
-      <input type="hidden" name="location_precision" value={destination?'destination':'address'}/>
+      <input type="hidden" name="location_precision" value={online?'online':destination?'destination':'address'}/>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={online} onChange={e=>setOnline(e.target.checked)}/>{onlineLabel(locale)}</label>
       <div>
         <label className="label" htmlFor="is_public">{t('publication')}</label>
-        <select id="is_public" name="is_public" className="field" disabled={destination}
+        <select id="is_public" name="is_public" className="field" disabled={destination || online}
           defaultValue={venue && isVenuePublished(venue) ? 'true' : 'false'}>
           <option value="false">{t('unpublished')}</option>
           <option value="true">{t('published')}</option>
@@ -59,7 +62,7 @@ function VenueFormBody({ venue, action, draftOwner }: Props) {
         <label className="label" htmlFor="name">{t("venueName")}</label>
         <input id="name" name="name" required defaultValue={venue?.name} className="field" />
       </div>
-      {destination ? <p className="text-sm text-soul-bronze">{ta('destinationHint')}</p> : <div>
+      {online ? <input type="hidden" name="address" value=""/> : destination ? <p className="text-sm text-soul-bronze">{ta('destinationHint')}</p> : <div>
         <label className="label" htmlFor="address">{t("fullAddress")}</label>
         <input id="address" name="address" required defaultValue={venue?.address} className="field"
           placeholder={t("addressPlaceholder")} />
@@ -96,7 +99,7 @@ function VenueFormBody({ venue, action, draftOwner }: Props) {
       {state.error && <p className="text-sm text-red-700">{state.error}</p>}
       {state.success && <p className="text-sm text-green-700">{state.success}</p>}
       <button type="submit" disabled={draft.conflict || pending} className="btn-primary self-start">
-        {pending ? t("geocoding") : venue ? t("save") : t("createAndGeocode")}
+        {pending ? (online ? t("save") : t("geocoding")) : venue || online ? t("save") : t("createAndGeocode")}
       </button>
     </form>
   );

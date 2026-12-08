@@ -1,3 +1,4 @@
+import {isOnlineVenue,onlineLabel} from '@/lib/venue-publication';
 import Image from "next/image";
 import {descriptionText} from '@/lib/description-text';
 import { getLocale, getTranslations } from "next-intl/server";
@@ -81,7 +82,7 @@ export async function EventCard({ event }: { event: EventWithRelations }) {
               <>
                 <MapPin className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate">
-                  {formatVenueLocationFull(event.venue.city, event.venue.canton, event.venue.country)}
+                  {isOnlineVenue(event.venue) ? onlineLabel(locale) : formatVenueLocationFull(event.venue.city, event.venue.canton, event.venue.country)}
                 </span>
               </>
             )}

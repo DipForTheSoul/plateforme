@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { pageAlternates } from '@/lib/metadata';
 import {publicPath} from '@/i18n/public-pathnames';
-import { isVenuePublished, isDestinationVenue } from '@/lib/venue-publication';
+import { isVenuePublished, isDestinationVenue, isOnlineVenue, onlineLabel } from '@/lib/venue-publication';
 import { venuePublicSlug } from '@/lib/venue-public-slug';
 import {descriptionText} from '@/lib/description-text';
 import {webUrlSchema} from '@/lib/web-url';
@@ -113,11 +113,11 @@ export default async function EventPage({
   // Affichage date/heure adapté (remarque Didier) :
   // - sur une journée : « de 16h30 → 18h00 · durée 1 h 30 »
   // - sur plusieurs jours : les deux dates/heures et le nombre de jours inclusifs.
-  const start = new Date(event.start_date);
+  const start = event.start_date ? new Date(event.start_date) : null;
   const end = event.end_date ? new Date(event.end_date) : null;
   const isMultiDay = Boolean(end) && toEventLocalInput(event.start_date).slice(0,10) !== toEventLocalInput(event.end_date).slice(0,10);
   const startTime = formatTime(event.start_date, currentLocale);
-  const endTime = event.end_date ? formatTime(event.end_date, currentLocale) : event.duration_minutes
+  const endTime = event.end_date ? formatTime(event.end_date, currentLocale) : event.duration_minutes && start
     ? formatTime(
         new Date(start.getTime() + event.duration_minutes * 60000).toISOString(),
         currentLocale
@@ -125,7 +125,7 @@ export default async function EventPage({
     : null;
   const durationLabel = formatDuration(event.duration_minutes);
   const dayCount =
-    end && isMultiDay
+    end && isMultiDay && event.start_date
       ? eventInclusiveDays(event.start_date, event.end_date!)
       : null;
 
@@ -199,7 +199,7 @@ export default async function EventPage({
             {t("reserve")}
           </Link>
         ) : null}
-        <AddToCalendar
+        {event.start_date && <AddToCalendar
           slug={event.slug}
           title={event.title}
           start={event.start_date}
@@ -207,7 +207,7 @@ export default async function EventPage({
           durationMinutes={event.duration_minutes}
           details={descriptionText(event.description)}
           location={venueLocation}
-        />
+        />}
         {externalLink.success && externalLink.data && (
           <a href={externalLink.data} target="_blank" rel="noopener noreferrer" className="btn-secondary">
             {t("externalLink")}
@@ -225,9 +225,9 @@ export default async function EventPage({
           <Calendar className="h-4 w-4 shrink-0 text-soul-violet" />
           {formatEventSchedule(event.start_date, event.end_date, currentLocale)}
         </p>
-        <p className="flex items-center gap-3 text-sm text-soul-ink">
+        {(event.start_date || durationLabel) && <p className="flex items-center gap-3 text-sm text-soul-ink">
           <Clock className="h-4 w-4 shrink-0 text-soul-violet" />
-          {isMultiDay ? (
+          {!event.start_date ? t("durationInline", {value: durationLabel!}) : isMultiDay ? (
             dayCount ? t("durationDays", { count: dayCount }) : t("multiDay")
           ) : (
             <>
@@ -235,15 +235,15 @@ export default async function EventPage({
               {durationLabel && <> · {t("durationInline", { value: durationLabel })}</>}
             </>
           )}
-        </p>
+        </p>}
         {event.venue && (
           <p className="flex items-center gap-3 text-sm text-soul-ink">
             <MapPin className="h-4 w-4 shrink-0 text-soul-bronze" />
-            {isVenuePublished(event.venue) ? <Link href={{pathname:"/lieux/[id]",params:{id:venuePublicSlug(event.venue)}}} className="underline">
+            {!isOnlineVenue(event.venue) && isVenuePublished(event.venue) ? <Link href={{pathname:"/lieux/[id]",params:{id:venuePublicSlug(event.venue)}}} className="underline">
               {event.venue.name}
-            </Link> : <span>{event.venue.name}</span>}
+            </Link> : <span>{isOnlineVenue(event.venue) ? onlineLabel(locale) : event.venue.name}</span>}
             <span className="text-soul-bronze">
-              — {event.venue.canton ?? event.venue.country}
+              {!isOnlineVenue(event.venue) && <>— {event.venue.canton ?? event.venue.country}</>}
             </span>
           </p>
         )}
@@ -296,7 +296,7 @@ export default async function EventPage({
         </div>
       )}
 
-      {event.venue && (
+      {event.venue && !isOnlineVenue(event.venue) && (
         <div className="mt-10 rounded-2xl bg-soul-sand/40 p-6">
           <h2 className="mb-2 flex items-center gap-2 text-xl text-soul-brown">
             <User className="h-5 w-5 text-soul-bronze" /> {isDestinationVenue(event.venue) ? t('aboutDestination') : t("aboutVenue")} — {event.venue.name}

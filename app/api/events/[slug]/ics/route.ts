@@ -11,7 +11,7 @@ export async function GET(
 ) {
   const { slug } = await params;
   const event = await getEventBySlug(slug);
-  if (!event || event.status !== "approved") {
+  if (!event || !event.start_date || event.status !== "approved") {
     return NextResponse.json({ error: "Événement introuvable" }, { status: 404 });
   }
 

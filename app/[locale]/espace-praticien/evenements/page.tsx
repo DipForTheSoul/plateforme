@@ -75,7 +75,7 @@ export default async function MyEventsPage({
             <div className="min-w-0">
               <p className="font-medium text-soul-brown">{event.title}</p>
               <p className="text-xs text-soul-bronze">
-                {formatDate(event.start_date,locale)} · {formatTime(event.start_date)}
+                {formatDate(event.start_date,locale)}{event.start_date && <> · {formatTime(event.start_date)}</>}
                 {event.recurrence && (
                   <span className="ml-2 rounded-full bg-soul-sand px-2 py-0.5">
                     {t("recurrent", { count: event.recurrence_count ?? "?" })}

@@ -9,6 +9,7 @@ import { WebUrlInput } from "./WebUrlInput";
 import { DescriptionEditor } from './DescriptionEditor';
 import { VenueAddressFields } from './VenueAddressFields';
 import { toEventLocalInput } from "@/lib/event-time";
+import {isOnlineVenue,onlineLabel} from '@/lib/venue-publication';
 import { eventPriceMode } from '@/lib/event-price';
 import { createEvent, updateEvent, type ActionState } from "@/app/actions/events";
 import { removeOccurrence } from "@/app/actions/events";
@@ -79,6 +80,7 @@ function EventFormBody({
   const [showNewVenue, setShowNewVenue] = useState(false);
   const [venueList, setVenueList] = useState(venues);
   const [selectedVenue, setSelectedVenue] = useState(event?.venue_id ?? "");
+  const [onRequest, setOnRequest] = useState(Boolean(event && !event.start_date));
   const [startDate, setStartDate] = useState(toLocalInput(event?.start_date));
   const [endDate, setEndDate] = useState(toLocalInput(event?.end_date));
   const [recurrenceCount, setRecurrenceCount] = useState(event?.recurrence_count ?? 4);
@@ -109,7 +111,7 @@ function EventFormBody({
     return false;
   });
 
-  const draftExtra = { images, recurrence, recurrenceCount, selectedVenue, multiDay, startDate, endDate, venueList, submissionId, customDates, customDateIds, priceMode, priceValue };
+  const draftExtra = { images, recurrence, recurrenceCount, selectedVenue, onRequest, multiDay, startDate, endDate, venueList, submissionId, customDates, customDateIds, priceMode, priceValue };
   const draft = useDraftForm(`event:${draftOwner}:${event?.id ?? (practitioners ? 'admin-new' : 'new')}`,
     draftExtra, (data, fields) => {
       if (Array.isArray(data.images)) setImages(data.images.filter((v): v is string => typeof v === 'string'));
@@ -119,6 +121,7 @@ function EventFormBody({
       if (typeof restoredRecurrence === 'string') setRecurrence(restoredRecurrence);
       if (restoredCount !== undefined && Number.isFinite(Number(restoredCount))) setRecurrenceCount(Number(restoredCount));
       if (typeof restoredVenue === 'string') setSelectedVenue(restoredVenue);
+      if (typeof data.onRequest === 'boolean') setOnRequest(data.onRequest);
       if (typeof data.multiDay === 'boolean') setMultiDay(data.multiDay);
       // The DOM snapshot is authoritative: an input event can precede React's commit.
       const restoredStart = fields.start_date?.[0] ?? data.startDate;
@@ -300,7 +303,7 @@ function EventFormBody({
               onChange={(e) => setSelectedVenue(e.target.value)} className="field">
               <option value="">{t("venueToDefine")}</option>
               {venueList.map((v) => (
-                <option key={v.id} value={v.id}>{v.name}</option>
+                <option key={v.id} value={v.id}>{isOnlineVenue(v) ? onlineLabel(locale) : v.name}</option>
               ))}
             </select>
             <p className="mt-1 text-xs text-soul-bronze">{t('venueRequiredHint')}</p>
@@ -313,6 +316,10 @@ function EventFormBody({
 
         <div>
           <span className="label">{t("whenLabel")}</span>
+          <label className="mb-3 flex items-center gap-2 text-sm text-soul-brown"><input type="checkbox" disabled={Boolean(event?.parent_event_id || visibleOccurrences.length)} checked={onRequest} onChange={e=>setOnRequest(e.target.checked)}/>{t('onRequest')}</label>
+          <input type="hidden" name="on_request" value={String(onRequest)}/>
+          {onRequest && <p className="mb-3 text-sm text-soul-bronze">{t('onRequestHint')}</p>}
+          <fieldset hidden={onRequest} disabled={onRequest}>
           <div className="mb-3 inline-flex max-w-full flex-wrap rounded-2xl border border-soul-bronze/30 bg-white p-1 text-sm">
             <button type="button" onClick={() => setMultiDay(false)}
               className={`rounded-full px-4 py-1.5 font-medium transition ${!multiDay ? "bg-soul-violet text-white" : "text-soul-brown hover:text-soul-terracotta"}`}>
@@ -346,6 +353,7 @@ function EventFormBody({
               </div>
             </div>
           )}
+          </fieldset>
         </div>
 
         <div className={`grid gap-5 ${multiDay ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
@@ -407,12 +415,12 @@ function EventFormBody({
           </div>
         </div>
 
-        {!event?.parent_event_id && (
+        {!event?.parent_event_id && !onRequest && (
           <div className="grid gap-5 rounded-2xl bg-soul-sand/30 p-5 sm:grid-cols-2">
             <p className="sm:col-span-2 text-sm leading-relaxed text-soul-ink">{t("oneDayHint")}</p>
             <div>
               <label htmlFor="recurrence" className="label">{t("recurrenceLabel")}</label>
-              <select id="recurrence" name="recurrence" value={recurrence}
+              <select disabled={onRequest} id="recurrence" name="recurrence" value={onRequest ? "" : recurrence}
                 onChange={(e) => {
                   if(e.target.value==='custom' && !customDates.length && visibleOccurrences.length) {
                     setCustomDates(visibleOccurrences.map(o=>toLocalInput(o.start_date)));
@@ -427,7 +435,7 @@ function EventFormBody({
                 <option value="custom">{t("recurrenceCustom")}</option>
               </select>
             </div>
-            {recurrence && recurrence !== 'custom' && (
+            {!onRequest && recurrence && recurrence !== 'custom' && (
               <div>
                 <label htmlFor="recurrence_count" className="label">{t("occurrencesLabel")}</label>
                 <input id="recurrence_count" name="recurrence_count" type="number"
@@ -451,19 +459,19 @@ function EventFormBody({
           </div>
         )}
 
-        {event && visibleOccurrences.length > 0 && (
+        {event?.start_date && visibleOccurrences.length > 0 && (
           <section className="rounded-2xl border border-soul-violet/20 bg-soul-violet/5 p-5">
             <h3 className="font-medium text-soul-brown">{t("occurrencesList")}</h3>
             <input type="hidden" name="parent_event_id" value={event.id} />
             <ul className="mt-3 flex flex-col gap-2">
               {[{id:event.id,start_date:event.start_date}, ...visibleOccurrences].map((occurrence) => (
                 <li key={occurrence.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white px-3 py-2 text-sm text-soul-brown">
-                  <time dateTime={occurrence.start_date}>
+                  <time dateTime={occurrence.start_date ?? undefined}>
                     {new Intl.DateTimeFormat(locale, {
                       dateStyle: "full",
                       timeStyle: "short",
                       timeZone: "Europe/Zurich",
-                    }).format(new Date(occurrence.start_date))}
+                    }).format(new Date(occurrence.start_date ?? ""))}
                   </time>
                   <button type="button" disabled={removing || pending} onClick={() => startRemoving(async () => {
                     if(draft.hasChanges()) {

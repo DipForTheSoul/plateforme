@@ -1,12 +1,13 @@
 import { Link } from "@/i18n/navigation";
 import { getVenues } from "@/lib/queries";
-import { getTranslations } from "next-intl/server";
-import { isVenuePublished } from '@/lib/venue-publication';
+import { getTranslations, getLocale } from "next-intl/server";
+import { isVenuePublished, isOnlineVenue, onlineLabel } from '@/lib/venue-publication';
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminVenuesPage() {
   const venues = await getVenues();
+  const locale = await getLocale();
   const t = await getTranslations("admin.venues");
 
   return (
@@ -37,7 +38,7 @@ export default async function AdminVenuesPage() {
               <span className={`rounded-full px-3 py-1 text-xs ${
                 v.lat !== null ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"
               }`}>
-                {v.lat !== null ? `${t("geocoded")} ✓` : t("notGeocoded")}
+                {isOnlineVenue(v) ? onlineLabel(locale) : v.lat !== null ? `${t("geocoded")} ✓` : t("notGeocoded")}
               </span>
               <span className="inline-flex items-center gap-1 rounded-full border border-soul-violet/30 bg-soul-violet/5 px-3 py-1 text-xs font-medium text-soul-violet">
                 ✎ {t("edit")}

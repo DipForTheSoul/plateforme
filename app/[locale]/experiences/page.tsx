@@ -1,3 +1,4 @@
+import {isOnlineVenue} from '@/lib/venue-publication';
 import type { Metadata } from "next";
 import { pageAlternates } from '@/lib/metadata';
 import { parseSearchFilters } from "@/lib/search-filters";
@@ -74,7 +75,7 @@ export default async function ExperiencesPage({
   ]);
   const events = groupEventSeries(matchingEvents, allEvents);
 
-  const eventDays = [...new Set(allEvents.map((e) => toEventLocalInput(e.start_date).slice(0, 10)))];
+  const eventDays = [...new Set(allEvents.filter(e=>e.start_date).map((e) => toEventLocalInput(e.start_date).slice(0, 10)))];
 
   // §2.1 — Pays (tous) + Cantons (uniquement pour la Suisse).
   const countries = [
@@ -90,7 +91,7 @@ export default async function ExperiencesPage({
   const cantons = [
     ...new Set(
       allEvents
-        .filter((e) => e.venue?.country === "CH")
+        .filter((e) => !isOnlineVenue(e.venue) && e.venue?.country === "CH")
         .map((e) => e.venue?.canton)
         .filter((c): c is string => Boolean(c))
     ),
@@ -128,7 +129,7 @@ export default async function ExperiencesPage({
               key={events.map(event => event.id).join(',')}
               hrefPrefix={currentLocale === "fr" ? "" : `/${currentLocale}`}
               items={events.reduce<MapItem[]>((acc, e) => {
-                if (e.venue?.lat != null && e.venue?.lng != null) {
+                if (!isOnlineVenue(e.venue) && e.venue?.lat != null && e.venue?.lng != null) {
                   acc.push({
                     id: e.id,
                     slug: e.slug,

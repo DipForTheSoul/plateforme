@@ -91,7 +91,8 @@ export function videoEmbedUrl(url: string | null | undefined): string | null {
  *   fr → « Vendredi 05.02.2027 », de → « Freitag 05.02.2027 », en → « Friday 05.02.2027 ».
  * Séparateur par points (format suisse), jour de semaine avec majuscule initiale.
  */
-export function formatDate(iso: string, locale: Locale = "fr"): string {
+export function formatDate(iso: string | null, locale: Locale = "fr"): string {
+  if (!iso) return locale === "de" ? "Nach Vereinbarung" : locale === "en" ? "By appointment" : "Sur rendez-vous";
   const d = new Date(iso);
   const weekday = new Intl.DateTimeFormat(DATE_LOCALES[locale], {
     weekday: "long",
@@ -113,7 +114,8 @@ export function formatDate(iso: string, locale: Locale = "fr"): string {
 }
 
 /** Heure au format 24h « 16:00 » (deux-points, uniforme partout). */
-export function formatTime(iso: string, locale: Locale = "fr"): string {
+export function formatTime(iso: string | null, locale: Locale = "fr"): string {
+  if (!iso) return locale === "de" ? "Nach Vereinbarung" : locale === "en" ? "By appointment" : "Sur rendez-vous";
   const d = new Date(iso);
   void locale;
   return new Intl.DateTimeFormat("en-GB", {
@@ -125,10 +127,11 @@ export function formatTime(iso: string, locale: Locale = "fr"): string {
 }
 
 export function formatDateRange(
-  startIso: string,
+  startIso: string | null,
   endIso: string | null,
   locale: Locale = "fr"
 ): string {
+  if (!startIso) return formatDate(null, locale);
   const start = new Date(startIso);
   const end = endIso ? new Date(endIso) : null;
   const dateKey = (date: Date) => new Intl.DateTimeFormat("en-CA", {

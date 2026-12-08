@@ -93,7 +93,7 @@ function SubmissionCard({
           </p>
           <p className="mt-2 text-sm font-medium text-soul-brown">
             {formatEventSchedule(event.start_date, event.end_date, locale)}
-            {event.end_date && <> — {t("durationDays", { count: eventInclusiveDays(event.start_date, event.end_date) })}</>}
+            {event.start_date && event.end_date && <> — {t("durationDays", { count: eventInclusiveDays(event.start_date, event.end_date) })}</>}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">

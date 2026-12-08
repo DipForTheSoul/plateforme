@@ -56,7 +56,7 @@ export interface Venue {
   description: string | null;
   capacity: number | null;
   rooms: number | null;
-  contact: { email?: string; phone?: string; website?: string; location_precision?: 'address' | 'destination' };
+  contact: { email?: string; phone?: string; website?: string; location_precision?: 'address' | 'destination' | 'online' };
   photos: string[];
   created_by: string | null;
   created_at: string;
@@ -78,7 +78,7 @@ export interface Event {
   category_id: string | null;
   practitioner_id: string;
   venue_id: string | null;
-  start_date: string;
+  start_date: string | null;
   end_date: string | null;
   recurrence: Recurrence | null;
   recurrence_count: number | null;

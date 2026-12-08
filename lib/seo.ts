@@ -2,7 +2,7 @@ import type { EventWithRelations, Practitioner } from "@/types/database";
 import { SITE_URL } from '@/lib/metadata';
 import { descriptionText } from '@/lib/description-text';
 import {publicPath} from '@/i18n/public-pathnames';
-import {isDestinationVenue} from '@/lib/venue-publication';
+import {isDestinationVenue,isOnlineVenue} from '@/lib/venue-publication';
 
 /** Builders JSON-LD Schema.org (Phase 9). */
 
@@ -24,8 +24,8 @@ export function organizationJsonLd() {
 export function eventJsonLd(event: EventWithRelations,locale='fr') {
   // An unspecified meeting place cannot qualify as an offline Event. Keep the
   // page described as a WebPage until a real venue is supplied, without inventing one.
-  const hasLocation=!isDestinationVenue(event.venue) && Boolean(event.venue?.name?.trim() && event.venue?.address?.trim());
-  const starts=Date.parse(event.start_date);
+  const hasLocation=Boolean(event.start_date) && !isOnlineVenue(event.venue) && !isDestinationVenue(event.venue) && Boolean(event.venue?.name?.trim() && event.venue?.address?.trim());
+  const starts=Date.parse(event.start_date ?? "");
   const duration=event.duration_minutes;
   const endDate=event.end_date ?? (Number.isFinite(starts) && duration != null && Number.isFinite(duration) && duration > 0
     ? new Date(starts + duration * 60000).toISOString() : undefined);

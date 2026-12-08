@@ -6,7 +6,7 @@ import { publicCache } from "@/lib/public-cache";
 import { readPages } from "@/lib/read-pages";
 import { groupEventSeries } from '@/lib/event-series';
 import { findPublicVenue } from '@/lib/venue-public-slug';
-import { isVenuePublished } from '@/lib/venue-publication';
+import { isVenuePublished, isOnlineVenue } from '@/lib/venue-publication';
 import {
   EVENT_WITH_RELATIONS,
   mapEventRow,
@@ -141,16 +141,16 @@ export async function getApprovedEvents(
     const delistFloor = new Date(Date.now() - delistDays * 86_400_000).toISOString();
 
     let events = (await cachedEvents()).filter((event) =>
-      (event.end_date ?? event.start_date) >= delistFloor || event.start_date >= delistFloor
+      event.start_date === null || (event.end_date ?? event.start_date) >= delistFloor || event.start_date >= delistFloor
     );
 
-    if (filters.dateFrom) events = events.filter((event) => event.start_date >= filters.dateFrom!);
-    if (filters.dateTo) events = events.filter((event) => event.start_date <= filters.dateTo!);
+    if (filters.dateFrom) events = events.filter((event) => event.start_date !== null && event.start_date >= filters.dateFrom!);
+    if (filters.dateTo) events = events.filter((event) => event.start_date !== null && event.start_date <= filters.dateTo!);
     if (filters.language) events = events.filter((event) => event.languages.includes(filters.language!));
     if (filters.priceMax !== undefined) events = events.filter((event) => event.price !== null && event.price <= filters.priceMax!);
     if (filters.durationMax !== undefined) events = events.filter((event) => event.duration_minutes !== null && event.duration_minutes <= filters.durationMax!);
     if (filters.radiusKm && filters.lat !== undefined && filters.lng !== undefined) {
-      events = events.filter((event) => event.venue?.lat != null && event.venue.lng != null
+      events = events.filter((event) => !isOnlineVenue(event.venue) && event.venue?.lat != null && event.venue.lng != null
         && distanceKm(filters.lat!, filters.lng!, event.venue.lat, event.venue.lng) <= filters.radiusKm!);
     }
 
@@ -192,7 +192,7 @@ export async function getTopEvents(limit = 3): Promise<EventWithRelations[]> {
     const now = new Date().toISOString();
     return (await cachedEvents()).map(event=>({...event,slug:eventPublicSlug(event)})).filter((event) => event.is_top
       && (!event.featured_until || event.featured_until > now)
-      && event.start_date >= now).slice(0, limit);
+      && (event.start_date === null || event.start_date >= now)).slice(0, limit);
   } catch (error) {
     console.error("[queries/getTopEvents]", error instanceof Error ? error.message : "read failed");
     throw new Error("Les données sont momentanément indisponibles. Merci de réessayer.");
@@ -220,11 +220,11 @@ export async function getEventBySlug(
  * Ordre chronologique stable (start_date, id) parmi les événements approuvés.
  */
 export async function getAdjacentEvents(
-  currentStartDate: string,
+  currentStartDate: string | null,
   currentId: string
 ): Promise<{ prev: { slug: string; title: string } | null; next: { slug: string; title: string } | null }> {
   try {
-    const events = [...await cachedEvents()].sort((a, b) => a.start_date.localeCompare(b.start_date) || a.id.localeCompare(b.id));
+    const events = [...await cachedEvents()].sort((a, b) => (a.start_date ?? '9999').localeCompare(b.start_date ?? '9999') || a.id.localeCompare(b.id));
     const index = events.findIndex((event) => event.start_date === currentStartDate && event.id === currentId);
     const prev = index > 0 ? events[index - 1] : null;
     const next = index >= 0 && index < events.length - 1 ? events[index + 1] : null;

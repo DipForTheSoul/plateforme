@@ -57,7 +57,7 @@ export default async function VenuePage({
     .select(EVENT_WITH_RELATIONS)
     .eq("venue_id", venue.id)
     .eq("status", "approved")
-    .gte("start_date", new Date().toISOString())
+    .or(`start_date.gte.${new Date().toISOString()},start_date.is.null`)
     .order("start_date");
   const events = ((data as unknown as EventRowRaw[]) ?? []).map(mapEventRow);
   const mapsDirections = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(

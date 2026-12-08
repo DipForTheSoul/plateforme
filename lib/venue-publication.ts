@@ -2,17 +2,23 @@ import type { Venue } from '@/types/database';
 
 /** Undefined only covers legacy snapshots while the additive migration rolls out. */
 export function isVenuePublished(venue: Pick<Venue, 'review_status' | 'is_public'>) {
-  return venue.review_status !== 'pending' && venue.is_public !== false;
+  return !isOnlineVenue(venue as PublicationVenue) && venue.review_status !== 'pending' && venue.is_public !== false;
 }
 
 type PublicationVenue = {name?: string | null; address?: string | null; country?: string; contact?: {location_precision?: string}};
+
+export function onlineLabel(locale: string): string { return locale === 'de' ? 'Online' : locale === 'en' ? 'Online' : 'En ligne'; }
+
+export function isOnlineVenue(venue: PublicationVenue | null | undefined): boolean {
+  return venue?.contact?.location_precision === 'online' || Boolean(venue && /^(online|en ligne)$/i.test(venue.name?.trim() ?? '') && /^(online|en ligne)$/i.test(venue.address?.trim() ?? ''));
+}
 
 export function isDestinationVenue(venue: PublicationVenue | null | undefined): boolean {
   return venue?.contact?.location_precision === 'destination';
 }
 
 export function hasPublicationVenue(venue: PublicationVenue | null | undefined): boolean {
-  return Boolean(venue?.name?.trim() && (isDestinationVenue(venue)
+  return isOnlineVenue(venue) || Boolean(venue?.name?.trim() && (isDestinationVenue(venue)
     ? /^[A-Z]{2}$/.test(venue?.country ?? '') : venue?.address?.trim()));
 }
 

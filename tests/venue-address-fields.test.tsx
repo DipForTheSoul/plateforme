@@ -39,3 +39,10 @@ it('sépare explicitement une destination du champ adresse et retire les coordon
   fireEvent.click(screen.getByRole('checkbox',{name:fr.addressSearch.destinationChoice}));
   expect(screen.getByRole('combobox')).toBeRequired();
 });
+it('propose En ligne sans exiger une adresse ni lancer de géocodage',()=>{
+  const fetchMock=vi.fn();vi.stubGlobal('fetch',fetchMock);view();
+  fireEvent.click(screen.getByRole('checkbox',{name:'En ligne'}));
+  expect(screen.queryByRole('combobox')).toBeNull();
+  const fd=new FormData(screen.getByRole('form') as HTMLFormElement);
+  expect(fd.get('location_precision')).toBe('online');expect(fd.get('address')).toBe('');expect(fetchMock).not.toHaveBeenCalled();
+});
