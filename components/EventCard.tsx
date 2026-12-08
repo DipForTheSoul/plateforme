@@ -82,7 +82,7 @@ export async function EventCard({ event }: { event: EventWithRelations }) {
               <>
                 <MapPin className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate">
-                  {isOnlineVenue(event.venue) ? onlineLabel(locale) : formatVenueLocationFull(event.venue.city, event.venue.canton, event.venue.country)}
+                  {isOnlineVenue(event.venue) ? onlineLabel(locale) : formatVenueLocationFull(event.venue.city, event.venue.canton, event.venue.country, locale)}
                 </span>
               </>
             )}

@@ -1,3 +1,4 @@
+import {countryDisplayName as countryName} from './countries';
 import type { Locale } from "@/types/database";
 
 /** Concatène des classes conditionnelles. */
@@ -11,24 +12,7 @@ const DATE_LOCALES: Record<Locale, string> = {
   en: "en-GB",
 };
 
-/** Noms de pays (FR) pour les codes ISO courants du catalogue (§5.1). */
-const COUNTRY_NAMES: Record<string, string> = {
-  CH: "Suisse",
-  FR: "France",
-  DE: "Allemagne",
-  IT: "Italie",
-  ES: "Espagne",
-  PT: "Portugal",
-  MA: "Maroc",
-  CR: "Costa Rica",
-  GR: "Grèce",
-  IN: "Inde",
-};
-
-export function countryName(code: string | null | undefined): string {
-  if (!code) return "";
-  return COUNTRY_NAMES[code.toUpperCase()] ?? code;
-}
+export {countryDisplayName as countryName} from './countries';
 
 /**
  * Localisation d'un lieu (§5.1) : « Ville, Pays » ; si la ville est absente
@@ -36,9 +20,10 @@ export function countryName(code: string | null | undefined): string {
  */
 export function formatVenueLocation(
   city: string | null | undefined,
-  country: string | null | undefined
+  country: string | null | undefined,
+  locale = "fr"
 ): string {
-  const pays = countryName(country);
+  const pays = countryName(country, locale);
   return city ? `${city}, ${pays}` : pays;
 }
 
@@ -49,9 +34,10 @@ export function formatVenueLocation(
 export function formatVenueLocationFull(
   city: string | null | undefined,
   canton: string | null | undefined,
-  country: string | null | undefined
+  country: string | null | undefined,
+  locale = "fr"
 ): string {
-  return [city, canton, countryName(country)].filter(Boolean).join(" · ");
+  return [city, canton, countryName(country, locale)].filter(Boolean).join(" · ");
 }
 
 /**

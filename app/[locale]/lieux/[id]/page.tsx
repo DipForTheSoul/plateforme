@@ -91,7 +91,7 @@ export default async function VenuePage({
           </p>
           <p className="flex items-center gap-2 text-sm text-soul-bronze/80">
             <span className="inline-block w-4 shrink-0" aria-hidden />
-            {formatVenueLocationFull(venue.city, venue.canton, venue.country)}
+            {formatVenueLocationFull(venue.city, venue.canton, venue.country, locale)}
           </p>
           {venue.capacity && (
             <p className="flex items-center gap-2 text-sm">

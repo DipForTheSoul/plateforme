@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import {CountrySelect} from '@/components/forms/CountrySelect';
 import { WebUrlInput } from '@/components/forms/WebUrlInput';
 import { useDraftForm } from '@/components/forms/useDraftForm';
 import { DraftNotice } from '@/components/forms/DraftNotice';
@@ -80,7 +81,7 @@ function VenueFormBody({ venue, action, draftOwner }: Props) {
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className="label" htmlFor="country">{t("country")}</label>
-          <input id="country" name="country" required defaultValue={venue?.country ?? "CH"} maxLength={2} className="field" />
+          <CountrySelect id="country" disabled={online} defaultValue={venue?.country ?? ""}/>
         </div>
         <div>
           <label className="label" htmlFor="capacity">{t("capacity")}</label>

@@ -83,7 +83,7 @@ export default async function ExperiencesPage({
       allEvents
         .map((e) => e.venue?.country)
         .filter((c): c is string => Boolean(c))
-        .map((code) => [code, countryName(code)] as const)
+        .map((code) => [code, countryName(code, locale)] as const)
     ),
   ]
     .map(([code, name]) => ({ code, name }))

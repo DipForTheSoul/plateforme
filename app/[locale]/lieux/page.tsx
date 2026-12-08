@@ -111,7 +111,7 @@ export default async function VenuesPage({
               <h2 className="font-serif text-xl text-soul-brown">{v.name}</h2>
               <p className="mt-2.5 flex items-center gap-1.5 text-sm text-soul-bronze">
                 <MapPin className="h-3.5 w-3.5 shrink-0 text-soul-violet" />
-                {formatVenueLocationFull(v.city, v.canton, v.country)}
+                {formatVenueLocationFull(v.city, v.canton, v.country, locale)}
               </p>
               {v.description && (
                 <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-soul-ink/70">

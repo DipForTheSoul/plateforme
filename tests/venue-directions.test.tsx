@@ -3,7 +3,7 @@ import {render, screen, cleanup} from '@testing-library/react';
 import type {ComponentProps} from 'react';
 import VenuePage from '@/app/[locale]/lieux/[id]/page';
 
-const state = vi.hoisted(() => ({lat: 46 as number | null, lng: 6 as number | null}));
+const state = vi.hoisted(() => ({lat: 46 as number | null, lng: 6 as number | null, query: ""}));
 vi.mock('next-intl/server', () => ({setRequestLocale: vi.fn(), getTranslations: async () => (key: string) => key}));
 vi.mock('@/i18n/navigation', () => ({Link: (props: ComponentProps<'a'>) => <a {...props} />}));
 vi.mock('@/components/VenueMap', () => ({VenueMap: () => <div data-testid="venue-map">Carte</div>}));
@@ -13,13 +13,15 @@ vi.mock('@/lib/queries', () => ({getVenueByPublicSlug: async () => ({
   contact: {},
 })}));
 vi.mock('@/lib/supabase/server', () => ({createClient: async () => ({from: () => ({select: () => ({
-  eq: () => ({eq: () => ({gte: () => ({order: async () => ({data: []})})})}),
+  eq: () => ({eq: () => ({or: (query:string) => {state.query=query;return {order: async () => ({data: []})};}})}),
 })})})}));
 
 beforeEach(() => {cleanup(); state.lat = 46; state.lng = 6;});
 
 it('place l’itinéraire après la carte et conserve son adresse de destination', async () => {
   render(await VenuePage({params: Promise.resolve({locale: 'fr', id: 'lieu-test'})}));
+  expect(state.query).toContain('start_date.is.null');
+  expect(state.query).toContain('start_date.gte.');
   const directions = screen.getByRole('link', {name: 'directions'});
   const map = screen.getByTestId('venue-map');
   expect(map.compareDocumentPosition(directions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

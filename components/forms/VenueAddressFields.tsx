@@ -1,6 +1,7 @@
 "use client";
 import {useEffect, useRef, useState} from 'react';
 import {useLocale, useTranslations} from 'next-intl';
+import {CountrySelect} from './CountrySelect';
 import {onlineLabel} from '@/lib/venue-publication';
 import {z} from 'zod';
 import {addressSuggestionSchema, type AddressPoint, type AddressSuggestion} from '@/lib/address-search';
@@ -55,7 +56,7 @@ export function VenueAddressFields() {
     <input type="hidden" name="location_precision" value={online?'online':destination?'destination':'address'}/>
     {online && <><input type="hidden" name="address" value=""/><input type="hidden" name="country" value="CH"/></>}
     <fieldset hidden={online} disabled={online} className="space-y-4">
-    <label className="flex items-start gap-2 text-sm text-soul-brown"><input type="checkbox" checked={destination} onChange={e=>{setDestination(e.target.checked); invalidate(); setOpen(false);}}/>{t('destinationChoice')}</label>
+    <label className="flex items-start gap-2 text-sm text-soul-brown"><input type="checkbox" checked={destination} onChange={e=>{setDestination(e.target.checked); setCountry(e.target.checked ? "" : "CH"); invalidate(); setOpen(false);}}/>{t('destinationChoice')}</label>
     {destination && <p className="text-sm text-soul-bronze">{t('destinationHint')}</p>}
     {online || destination ? <input type="hidden" name="address" value=""/> : <div className="relative" onBlur={event => {if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);}}>
       <label className="label" htmlFor="v-address">{tf('fullAddressLabel')}</label>
@@ -81,7 +82,7 @@ export function VenueAddressFields() {
     <div className="grid gap-4 sm:grid-cols-3">
       <div><label className="label" htmlFor="v-city">{tf('cityLabel')}</label><input id="v-city" name="city" maxLength={120} className="field" value={city} onChange={e => {setCity(e.target.value); invalidate();}}/></div>
       <div><label className="label" htmlFor="v-canton">{tf('cantonLabel')}</label><input id="v-canton" name="canton" maxLength={2} className="field" value={canton} onChange={e => {setCanton(e.target.value.toUpperCase()); invalidate();}}/></div>
-      <div><label className="label" htmlFor="v-country">{tf('countryLabel')}</label><input id="v-country" name="country" maxLength={2} required className="field" value={country} onChange={e => {setCountry(e.target.value.toUpperCase()); invalidate();}}/></div>
+      <div><label className="label" htmlFor="v-country">{tf('countryLabel')}</label><CountrySelect id="v-country" value={country} onChange={value => {setCountry(value); invalidate();}}/></div>
     </div>
     {!destination && <button type="button" className="self-start text-sm text-soul-violet underline" onClick={() => {invalidate(); setManual(!manual); setOpen(false);}}>{manual ? t('automatic') : t('manual')}</button>}
     {!destination && (manual || country !== 'CH') && <p className="text-sm text-soul-brown">{t('manualHint')}</p>}

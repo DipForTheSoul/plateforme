@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { pageAlternates } from '@/lib/metadata';
 import {publicPath} from '@/i18n/public-pathnames';
+import {countryDisplayName} from '@/lib/countries';
 import { isVenuePublished, isDestinationVenue, isOnlineVenue, onlineLabel } from '@/lib/venue-publication';
 import { venuePublicSlug } from '@/lib/venue-public-slug';
 import {descriptionText} from '@/lib/description-text';
@@ -243,7 +244,7 @@ export default async function EventPage({
               {event.venue.name}
             </Link> : <span>{isOnlineVenue(event.venue) ? onlineLabel(locale) : event.venue.name}</span>}
             <span className="text-soul-bronze">
-              {!isOnlineVenue(event.venue) && <>— {event.venue.canton ?? event.venue.country}</>}
+              {!isOnlineVenue(event.venue) && <>— {event.venue.canton ?? countryDisplayName(event.venue.country, locale)}</>}
             </span>
           </p>
         )}
