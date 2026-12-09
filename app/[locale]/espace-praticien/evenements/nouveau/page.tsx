@@ -1,8 +1,9 @@
+import { getEventFormVenues } from '@/lib/event-form-venues';
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { EventForm } from "@/components/forms/EventForm";
 import { getCurrentPractitioner } from "@/lib/auth";
-import { getCategories, getVenues } from "@/lib/queries";
+import { getCategories } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,7 @@ export default async function NewEventPage() {
   if (!practitioner) redirect("/espace-praticien");
   if (practitioner.credits === 0) redirect("/espace-praticien/credits");
 
-  const [categories, venues] = await Promise.all([getCategories(), getVenues()]);
+  const [categories, venues] = await Promise.all([getCategories(), getEventFormVenues()]);
 
   return (
     <div className="flex flex-col gap-6">

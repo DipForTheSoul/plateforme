@@ -79,6 +79,9 @@ function EventFormBody({
   const [recurrence, setRecurrence] = useState(event?.recurrence ?? "");
   const [showNewVenue, setShowNewVenue] = useState(false);
   const [venueList, setVenueList] = useState(venues);
+  const [previousPhysicalVenue, setPreviousPhysicalVenue] = useState("");
+  const [onlinePending, startOnline] = useTransition();
+  const [onlineError, setOnlineError] = useState("");
   const [selectedVenue, setSelectedVenue] = useState(event?.venue_id ?? "");
   const [onRequest, setOnRequest] = useState(Boolean(event && !event.start_date));
   const [startDate, setStartDate] = useState(toLocalInput(event?.start_date));
@@ -146,7 +149,10 @@ function EventFormBody({
           setDurationMinutes(restored.minutes);
         }
       }
-      if (Array.isArray(data.venueList)) setVenueList(data.venueList as Venue[]);
+      if (Array.isArray(data.venueList)) {
+        const restored = (data.venueList as Venue[]).filter(v => !venues.some(current => current.id === v.id));
+        setVenueList([...venues, ...restored]);
+      }
       if (typeof data.submissionId === 'string') setSubmissionId(data.submissionId);
       // A browser draft may predate the freshly loaded server record. Restore
       // its editable content, never its stale optimistic-lock timestamp: the
@@ -216,6 +222,8 @@ function EventFormBody({
             id: result.venueId!,
             name: String(formData.get("name") ?? ""),
             address: String(formData.get("address") ?? ""),
+            country: String(formData.get("country") ?? "CH"),
+            contact: {location_precision: String(formData.get("location_precision") ?? "address")},
           } as Venue,
         ]);
         setSelectedVenue(result.venueId);
@@ -226,10 +234,29 @@ function EventFormBody({
     {}
   );
 
+  const selectedOnline = isOnlineVenue(venueList.find(v => v.id === selectedVenue));
+  function chooseOnline(checked: boolean) {
+    setOnlineError('');
+    if (!checked) { setSelectedVenue(previousPhysicalVenue); return; }
+    setPreviousPhysicalVenue(selectedVenue);
+    const existing = venueList.find(isOnlineVenue);
+    if (existing) { setSelectedVenue(existing.id); return; }
+    startOnline(async () => {
+      const data = new FormData();
+      data.set('name', 'Online'); data.set('location_precision', 'online'); data.set('locale', locale);
+      try {
+        const result = await createVenue({}, data);
+        if (!result.venueId) { setOnlineError(result.error ?? td('networkError')); return; }
+        setVenueList(list => [...list, {id: result.venueId, name:'Online', address:'', contact:{location_precision:'online'}} as Venue]);
+        setSelectedVenue(result.venueId);
+      } catch { setOnlineError(td('networkError')); }
+    });
+  }
+
   return (
     <div className="flex flex-col gap-8">
       <form {...draft.formProps} action={formAction} onSubmit={draft.submit(formAction)} className="flex flex-col gap-5">
-        <DraftNotice draft={draft} busy={pending || uploading || venuePending || removing} />
+        <DraftNotice draft={draft} busy={pending || uploading || venuePending || onlinePending || removing} />
         <input type="hidden" name="locale" value={locale} />
         <input type="hidden" name="submission_id" value={submissionId} />
         <input type="hidden" name="updated_at" value={updatedAt} />
@@ -299,13 +326,19 @@ function EventFormBody({
           </div>
           <div>
             <label htmlFor="venue_id" className="label">{t("venueLabel")}</label>
-            <select id="venue_id" name="venue_id" value={selectedVenue} required
+            <select id="venue_id" name="venue_id" value={selectedVenue} required disabled={selectedOnline || onlinePending}
               onChange={(e) => setSelectedVenue(e.target.value)} className="field">
               <option value="">{t("venueToDefine")}</option>
-              {venueList.map((v) => (
+              {venueList.filter(v => !isOnlineVenue(v) || v.id === selectedVenue).map((v) => (
                 <option key={v.id} value={v.id}>{isOnlineVenue(v) ? onlineLabel(locale) : v.name}</option>
               ))}
             </select>
+            {selectedOnline && <input type="hidden" name="venue_id" value={selectedVenue}/>}
+            <label className="mt-3 flex items-center gap-2 text-sm text-soul-brown">
+              <input type="checkbox" checked={selectedOnline} disabled={onlinePending} onChange={e => chooseOnline(e.target.checked)}/>
+              {onlineLabel(locale)}
+            </label>
+            {onlineError && <p role="alert" className="text-sm text-red-700">{onlineError}</p>}
             <p className="mt-1 text-xs text-soul-bronze">{t('venueRequiredHint')}</p>
             <button type="button" onClick={toggleNewVenue}
               className="mt-1 text-xs font-medium text-soul-terracotta underline">
@@ -316,21 +349,24 @@ function EventFormBody({
 
         <div>
           <span className="label">{t("whenLabel")}</span>
-          <label className="mb-3 flex items-center gap-2 text-sm text-soul-brown"><input type="checkbox" disabled={Boolean(event?.parent_event_id || visibleOccurrences.length)} checked={onRequest} onChange={e=>setOnRequest(e.target.checked)}/>{t('onRequest')}</label>
           <input type="hidden" name="on_request" value={String(onRequest)}/>
           {onRequest && <p className="mb-3 text-sm text-soul-bronze">{t('onRequestHint')}</p>}
-          <fieldset hidden={onRequest} disabled={onRequest}>
           <div className="mb-3 inline-flex max-w-full flex-wrap rounded-2xl border border-soul-bronze/30 bg-white p-1 text-sm">
-            <button type="button" onClick={() => setMultiDay(false)}
-              className={`rounded-full px-4 py-1.5 font-medium transition ${!multiDay ? "bg-soul-violet text-white" : "text-soul-brown hover:text-soul-terracotta"}`}>
+            <button type="button" aria-pressed={!onRequest && !multiDay} onClick={() => {setOnRequest(false); setMultiDay(false);}}
+              className={`rounded-full px-4 py-1.5 font-medium transition ${!onRequest && !multiDay ? "bg-soul-violet text-white" : "text-soul-brown hover:text-soul-terracotta"}`}>
               {t("oneDay")}
             </button>
-            <button type="button" onClick={() => setMultiDay(true)}
-              className={`rounded-full px-4 py-1.5 font-medium transition ${multiDay ? "bg-soul-violet text-white" : "text-soul-brown hover:text-soul-terracotta"}`}>
+            <button type="button" aria-pressed={!onRequest && multiDay} onClick={() => {setOnRequest(false); setMultiDay(true);}}
+              className={`rounded-full px-4 py-1.5 font-medium transition ${!onRequest && multiDay ? "bg-soul-violet text-white" : "text-soul-brown hover:text-soul-terracotta"}`}>
               {t("multiDay")}
+            </button>
+            <button type="button" aria-pressed={onRequest} disabled={Boolean(event?.parent_event_id || visibleOccurrences.length)} onClick={() => setOnRequest(true)}
+              className={`rounded-full px-4 py-1.5 font-medium transition disabled:opacity-50 ${onRequest ? "bg-soul-violet text-white" : "text-soul-brown hover:text-soul-terracotta"}`}>
+              {t('onRequest')}
             </button>
           </div>
 
+          <fieldset hidden={onRequest} disabled={onRequest}>
           {!multiDay ? (
             <div className="grid gap-5 sm:grid-cols-2">
               <div>
@@ -540,7 +576,7 @@ function EventFormBody({
         </div>}
         {state.success && <p role="status" className="text-sm text-green-700">{state.success}</p>}
 
-        <button type="submit" disabled={draft.conflict || pending || uploading || venuePending || removing} className="btn-primary self-start">
+        <button type="submit" disabled={draft.conflict || pending || uploading || venuePending || onlinePending || removing} className="btn-primary self-start">
           {pending
             ? t("saving")
             : event

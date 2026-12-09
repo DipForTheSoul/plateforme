@@ -185,3 +185,21 @@ describe('Régressions signalées par Didier', () => {
     expect(screen.getByLabelText(fr.eventForm.recurrenceLabel)).toBeInTheDocument();
   });
 });
+
+it.each(['fr','de','en'] as const)('conserve un lieu privé en édition et les choix en ligne/rendez-vous en %s',async locale=>{
+ const venue={id:'60000000-0000-4000-8000-000000000001',name:'Rotes Meer, Hurghada',address:'',country:'EG',is_public:false,review_status:'pending',contact:{location_precision:'destination'}};
+ const online={...venue,id:'60000000-0000-4000-8000-000000000002',name:'Online',contact:{location_precision:'online'}};
+ const event={id:`private-${locale}`,title:'Séjour conservé',start_date:'2027-10-23T10:00:00Z',end_date:'2027-10-30T10:00:00Z',venue_id:venue.id,images:[],languages:['de']} as unknown as Event;
+ const {container}=render(wrap(<EventForm categories={categories} venues={[venue,online] as never} defaultLanguages={['de']} event={event}/>,locale));
+ const t=messages[locale].eventForm;
+ expect(screen.getByLabelText(t.venueLabel)).toHaveValue(venue.id);
+ fireEvent.click(screen.getByRole('checkbox',{name:locale==='fr'?'En ligne':'Online'}));
+ expect(new FormData(container.querySelector('form')!).get('venue_id')).toBe(online.id);
+ fireEvent.click(screen.getByRole('checkbox',{name:locale==='fr'?'En ligne':'Online'}));
+ expect(screen.getByLabelText(t.venueLabel)).toHaveValue(venue.id);
+ fireEvent.click(screen.getByRole('button',{name:t.onRequest}));
+ expect(new FormData(container.querySelector('form')!).get('start_date')).toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:t.multiDay}));
+ expect(screen.getByLabelText(t.arrivalLabel)).toHaveValue('2027-10-23T12:00');
+ expect(screen.getByLabelText(t.departureLabel)).toHaveValue('2027-10-30T12:00');
+});

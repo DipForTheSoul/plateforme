@@ -1,9 +1,10 @@
+import { getEventFormVenues } from '@/lib/event-form-venues';
 import { notFound } from "next/navigation";
 import { EventForm } from "@/components/forms/EventForm";
 import { adminUpdateEvent } from "@/app/actions/events";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { getCategories, getVenues } from "@/lib/queries";
+import { getCategories } from "@/lib/queries";
 import { getTranslations } from "next-intl/server";
 import type { Event } from "@/types/database";
 import { Link } from "@/i18n/navigation";
@@ -33,7 +34,7 @@ export default async function AdminEditEventPage({
     selectedCategoryIds.push(event.category_id);
   }
 
-  const [categories, venues] = await Promise.all([getCategories(), getVenues()]);
+  const [categories, venues] = await Promise.all([getCategories(), getEventFormVenues()]);
   const { data: occurrenceRows } = await supabase
     .from("events")
     .select("id, start_date")

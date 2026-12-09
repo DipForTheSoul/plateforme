@@ -1,7 +1,8 @@
+import { getEventFormVenues } from '@/lib/event-form-venues';
 import { EventForm } from "@/components/forms/EventForm";
 import { adminCreateEvent } from "@/app/actions/events";
 import { requireRole } from "@/lib/auth";
-import { getApprovedPractitioners, getCategories, getVenues } from "@/lib/queries";
+import { getApprovedPractitioners, getCategories } from "@/lib/queries";
 import { getTranslations } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +13,7 @@ export default async function AdminNewEventPage() {
 
   const [categories, venues, practitioners] = await Promise.all([
     getCategories(),
-    getVenues(),
+    getEventFormVenues(),
     getApprovedPractitioners(),
   ]);
 

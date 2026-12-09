@@ -1,9 +1,10 @@
+import { getEventFormVenues } from '@/lib/event-form-venues';
 import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { EventForm } from "@/components/forms/EventForm";
 import { getCurrentPractitioner } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { getCategories, getVenues } from "@/lib/queries";
+import { getCategories } from "@/lib/queries";
 import type { Event } from "@/types/database";
 
 export const dynamic = "force-dynamic";
@@ -35,7 +36,7 @@ export default async function EditEventPage({
     selectedCategoryIds.push(event.category_id);
   }
 
-  const [categories, venues] = await Promise.all([getCategories(), getVenues()]);
+  const [categories, venues] = await Promise.all([getCategories(), getEventFormVenues()]);
   const { data: occurrences } = await supabase.from('events').select('id, start_date').eq('parent_event_id', event.id).order('start_date');
 
   return (
